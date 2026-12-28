@@ -494,8 +494,8 @@ extract_region_data <- function(region_data,
 
   regiondata <- region_data[[region_id]]
 
-  stopifnot(all.equal(regiondata$sid, regiondata$z_snp$id))
-  stopifnot(all.equal(regiondata$gid, regiondata$z_gene$id))
+  stopifnot(identical(regiondata$sid, regiondata$z_snp$id))
+  stopifnot(identical(regiondata$gid, regiondata$z_gene$id))
 
   if (snps_only) {
     regiondata$gid <- NULL
