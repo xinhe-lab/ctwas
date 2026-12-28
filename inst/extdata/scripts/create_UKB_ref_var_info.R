@@ -3,8 +3,8 @@ library(ctwas)
 # Create variant info in b38 version
 cat("Creating UKB reference variant info in b38 version ...\n")
 genome_version <- "b38"
-LD_R_dir <- "/project2/mstephens/wcrouse/UKB_LDR_0.1/"
-outputdir <- "/project2/xinhe/shared_data/cTWAS/ref_snp_info/UKB"
+LD_R_dir <- "/project2/compbio/UKB_LD_REF/UKB_LDR_0.1_b38/"
+outputdir <- "/project2/compbio/UKB_LD_REF/ref_snp_info"
 dir.create(outputdir, showWarnings = FALSE, recursive = TRUE)
 region_file <- system.file("extdata/ldetect", "EUR.b38.ldetect.regions.RDS", package = "ctwas")
 region_metatable <- readRDS(region_file)
@@ -25,8 +25,8 @@ write.table(ref_snp_info, gzfile(file.path(outputdir, paste0(filestem, "_var_inf
 # Create reference variant info in b37 version
 cat("Creating UKB reference variant info in b37 version ...\n")
 genome_version <- "b37"
-LD_R_dir <- "/project2/mstephens/wcrouse/UKB_LDR_0.1_b37/"
-outputdir <- "/project2/xinhe/shared_data/cTWAS/ref_snp_info/UKB"
+LD_R_dir <- "/project2/compbio/UKB_LD_REF/UKB_LDR_0.1_b37/"
+outputdir <- "/project2/compbio/UKB_LD_REF/ref_snp_info"
 dir.create(outputdir, showWarnings = FALSE, recursive = TRUE)
 region_file <- system.file("extdata/ldetect", "EUR.b37.ldetect.regions.RDS", package = "ctwas")
 region_metatable <- readRDS(region_file)

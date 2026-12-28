@@ -29,7 +29,7 @@ test_that("create_snp_LD_map works", {
   example_chrom <- 16
   region_metatable <- subset(region_metatable, chrom == example_chrom)
 
-  ld_R_dir <- "/project2/mstephens/wcrouse/UKB_LDR_0.1"
+  ld_R_dir <- "/project2/compbio/UKB_LD_REF/UKB_LDR_0.1_b38"
   filestem <- paste0("ukb_b38_0.1")
   ld_filestem <- sprintf("%s_chr%s.R_snp.%s_%s",
                          filestem, region_metatable$chrom, region_metatable$start, region_metatable$stop)
