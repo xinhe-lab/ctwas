@@ -73,3 +73,64 @@ test_that("load_region_cor correctly loads correlation matrices", {
                              R_s_file = R_s_file)
   expect_equal(cor_res, expected_cor_res)
 })
+
+test_that("compute_region_cor matches the direct formula on synthetic data", {
+  set.seed(1)
+  p <- 30
+  LD_sids <- paste0("rs", seq_len(p))
+  X <- matrix(rnorm(100 * p), nrow = 100)
+  for (j in 2:p) X[, j] <- 0.8 * X[, j - 1] + 0.6 * X[, j]
+  R <- cor(X)
+
+  make_weight <- function(snps, values) {
+    list(wgt = matrix(values, ncol = 1, dimnames = list(snps, "weight")))
+  }
+  weights <- list(
+    multi = make_weight(c("rs9", "rs2", "rs20"), c(0.5, -1, 0.3)),
+    single = make_weight("rs4", -0.7),
+    # duplicate SNPs within a gene should be summed
+    duplicate = make_weight(c("rs7", "rs7", "rs10"), c(1, 2, 0.5)),
+    # SNPs not in the LD matrix should be dropped
+    missing_snp = make_weight(c("rs12", "not_in_LD"), c(1, 5)),
+    unused = make_weight("rs1", 1)
+  )
+  gids <- c("single", "multi", "duplicate", "missing_snp")
+  # includes a subset of the weight SNPs, not in LD matrix order
+  sids <- c("rs15", "rs2", "rs30", "rs7")
+
+  # direct formula, using the full weight matrix
+  W <- sapply(weights[gids], function(x) {
+    sapply(LD_sids, function(s) sum(x$wgt[rownames(x$wgt) == s, 1]))
+  })
+  gene_cov <- t(W) %*% R %*% W
+  gene_sd <- sqrt(diag(gene_cov))
+  expected_R_snp <- R[match(sids, LD_sids), match(sids, LD_sids)]
+  dimnames(expected_R_snp) <- list(sids, sids)
+  expected_R_snp_gene <- sweep(R %*% W, 2, gene_sd, "/")[match(sids, LD_sids), ]
+  dimnames(expected_R_snp_gene) <- list(sids, gids)
+  expected_R_gene <- gene_cov / outer(gene_sd, gene_sd)
+  dimnames(expected_R_gene) <- list(gids, gids)
+
+  res <- compute_region_cor(sids, gids, R, LD_sids, weights)
+  expect_equal(res$R_snp, expected_R_snp)
+  expect_equal(res$R_snp_gene, expected_R_snp_gene)
+  expect_equal(res$R_gene, expected_R_gene)
+  expect_identical(res$R_gene, t(res$R_gene))
+
+  # one gene, and one SNP in total
+  res <- compute_region_cor("rs4", "single", R, LD_sids, weights)
+  expect_equal(res$R_snp_gene, matrix(-1, dimnames = list("rs4", "single")))
+  expect_equal(res$R_gene, matrix(1, dimnames = list("single", "single")))
+
+  # no genes
+  res <- compute_region_cor(sids, character(0), R, LD_sids, weights)
+  expect_equal(dim(res$R_snp_gene), c(length(sids), 0L))
+  expect_equal(dim(res$R_gene), c(0L, 0L))
+
+  # all-zero weights
+  weights$single$wgt[] <- 0
+  expect_error(
+    suppressWarnings(compute_region_cor(sids, gids, R, LD_sids, weights)),
+    "R_snp_gene matrix contains missing values"
+  )
+})

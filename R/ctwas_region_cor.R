@@ -200,7 +200,7 @@ load_region_cor <- function(region_id,
 #'
 #' @return a list of correlation matrices (R_snp, R_snp_gene and R_gene)
 #'
-#' @importFrom utils combn
+#' @importFrom stats cov2cor
 compute_region_cor <- function(sids, gids, R_snp, LD_sids, weights) {
 
   # check input data
@@ -224,43 +224,49 @@ compute_region_cor <- function(sids, gids, R_snp, LD_sids, weights) {
   all_wgt_snps <- unique(as.character(unlist(lapply(wgtlist, function(x){rownames(x)}))))
   sidx <- which(LD_sids %in% c(sids, all_wgt_snps))
   LD_sids <- LD_sids[sidx]
-  R_snp <- R_snp[sidx, sidx]
+  R_snp <- R_snp[sidx, sidx, drop = FALSE]
   rm(all_wgt_snps)
   rm(sidx)
 
   # compute correlation matrices
-  R_snp_gene <- matrix(NA, nrow = nrow(R_snp), ncol = length(gids))
-  R_gene <- diag(length(gids))
+  n_snp <- nrow(R_snp)
+  n_gene <- length(gids)
+  R_snp_gene <- matrix(NA_real_, nrow = n_snp, ncol = n_gene)
+  R_gene <- diag(n_gene)
 
-  if (length(gids) > 0) {
-    wgt_sidx_list <- list()
-    # compute SNP-gene correlation matrix
-    for (i in 1:length(gids)){
-      gid <- gids[i]
-      wgt <- wgtlist[[gid]]
-      wgt_snps <- rownames(wgt)
-      wgt_sidx <- match(wgt_snps, LD_sids)
-      wgt_sidx_list[[gid]] <- wgt_sidx
-      R.s <- R_snp[wgt_sidx, wgt_sidx]
-      R_snp_gene[,i] <- sapply(1:nrow(R_snp),
-                               function(x){t(wgt)%*%R_snp[wgt_sidx,x]/sqrt(t(wgt)%*%R.s%*%wgt*R_snp[x,x])})
+  if (n_gene > 0) {
+    # match SNPs in weights to LD matrix
+    wgt_sidx_list <- lapply(wgtlist, function(wgt) {
+      match(rownames(wgt), LD_sids)
+    })
+
+    # compute SNP-gene covariance matrix (R_snp %*% W)
+    for (i in seq_len(n_gene)) {
+      wgt <- wgtlist[[i]]
+      wgt_sidx <- wgt_sidx_list[[i]]
+
+      R_snp_gene[, i] <- crossprod(
+        wgt, R_snp[wgt_sidx, , drop = FALSE]
+      )
     }
 
-    # compute gene-gene correlation matrix
-    if (length(gids) > 1){
-      gene_pairs <- combn(length(gids), 2)
-      gene_corrs <- apply(gene_pairs, 2, function(x){
-        wgt1 <- wgtlist[[x[1]]]
-        wgt2 <- wgtlist[[x[2]]]
-        wgt1_sidx <- wgt_sidx_list[[x[1]]]
-        wgt2_sidx <- wgt_sidx_list[[x[2]]]
-        t(wgt1)%*%R_snp[wgt1_sidx, wgt2_sidx]%*%wgt2/(
-          sqrt(t(wgt1)%*%R_snp[wgt1_sidx, wgt1_sidx]%*%wgt1) *
-            sqrt(t(wgt2)%*%R_snp[wgt2_sidx, wgt2_sidx]%*%wgt2))
-      })
-      R_gene[t(gene_pairs)] <- gene_corrs
-      R_gene[t(gene_pairs[c(2,1),])] <- gene_corrs
+    # compute gene-gene covariance matrix (t(W) %*% R_snp %*% W)
+    for (i in seq_len(n_gene)) {
+      wgt <- wgtlist[[i]]
+      wgt_sidx <- wgt_sidx_list[[i]]
+
+      R_gene[, i] <- crossprod(
+        R_snp_gene[wgt_sidx, , drop = FALSE], wgt
+      )
     }
+
+    # convert covariance matrices to correlation matrices
+    gene_var <- diag(R_gene)
+    R_snp_gene <- R_snp_gene / sqrt(outer(diag(R_snp), gene_var))
+    R_gene <- cov2cor(R_gene)
+
+    # ensure exact symmetry
+    R_gene[lower.tri(R_gene)] <- t(R_gene)[lower.tri(R_gene)]
   }
 
   # subset R_snp and R_snp_gene by sidx
