@@ -42,7 +42,7 @@ test_that("trim_weights works", {
     trimmed_weights <- trim_weights(weights, snp_map, z_snp$id, top_n_snps = 2)
   })
 
-  saveRDS(trimmed_weights, "LDL_example.preprocessed.trimmed.liver.weights.RDS")
+  # saveRDS(trimmed_weights, "LDL_example.preprocessed.trimmed.liver.weights.RDS")
 
   expect_equal(trimmed_weights, expected_trimmed_weights)
 
@@ -57,7 +57,7 @@ test_that("subset_weights works", {
     weights_subset <- subset_weights(weights, names = "liver|expression", select_by = "group")
   })
 
-  saveRDS(weights_subset, "LDL_example.preprocessed.subset.liver.expression.weights.RDS")
+  # saveRDS(weights_subset, "LDL_example.preprocessed.subset.liver.expression.weights.RDS")
 
   expect_equal(weights_subset, expected_weights_subset)
 
