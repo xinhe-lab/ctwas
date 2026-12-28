@@ -7,8 +7,6 @@
 fit_EM(
   region_data,
   groups,
-  types,
-  contexts,
   niter = 30,
   init_group_prior = NULL,
   init_group_prior_var = NULL,
@@ -26,10 +24,6 @@ fit_EM(
 \item{region_data}{a list object with the susie input data for each region}
 
 \item{groups}{a vector of the groups to estimate parameters}
-
-\item{types}{a vector of the types to estimate parameters}
-
-\item{contexts}{a vector of the contexts to estimate parameters}
 
 \item{niter}{the maximum number of iterations of the EM algorithm to perform}
 
