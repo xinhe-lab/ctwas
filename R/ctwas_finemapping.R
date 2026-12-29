@@ -647,8 +647,7 @@ finemap_single_region <- function(region_data,
                             verbose = verbose)
 
   # gene first then SNPs
-  R <- rbind(cbind(cor_res$R_gene, t(cor_res$R_snp_gene)),
-             cbind(cor_res$R_snp_gene, cor_res$R_snp))
+  R <- combine_region_cor(cor_res$R_gene, cor_res$R_snp_gene, cor_res$R_snp)
   rm(cor_res)
 
   if (anyNA(R))

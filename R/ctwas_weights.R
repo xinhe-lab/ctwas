@@ -596,7 +596,6 @@ convert_predictdb_cov_to_cor <- function(cov_table){
 #' @param ncore The number of cores used to parallelize computation.
 #'
 #' @importFrom parallel mclapply
-#' @importFrom Matrix bdiag
 #' @importFrom logging loginfo
 #'
 #' @return a list of processed weights, with LD of weight variants included.
@@ -651,7 +650,7 @@ compute_weight_LD_from_ref <- function(weights,
 
         if (length(LD_matrix_files) > 1) {
           R_snp <- lapply(LD_matrix_files, load_LD, format = LD_format, LD_loader_fun = LD_loader_fun)
-          R_snp <- suppressWarnings(as.matrix(bdiag(R_snp)))
+          R_snp <- combine_LD_blocks(R_snp)
         } else {
           R_snp <- load_LD(LD_matrix_files, format = LD_format, LD_loader_fun = LD_loader_fun)
         }

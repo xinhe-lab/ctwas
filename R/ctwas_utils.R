@@ -144,6 +144,45 @@ load_LD <- function (file,
   return(as.matrix(R))
 }
 
+# Combines LD matrices (e.g. from multiple LD files) into a block diagonal matrix
+combine_LD_blocks <- function(R_list) {
+  n_snps <- vapply(R_list, nrow, integer(1))
+
+  # preallocate and fill in blocks
+  R <- matrix(0, nrow = sum(n_snps), ncol = sum(n_snps))
+  offset <- 0
+  for (i in seq_along(R_list)) {
+    idx <- offset + seq_len(n_snps[i])
+    R[idx, idx] <- R_list[[i]]
+    offset <- offset + n_snps[i]
+  }
+
+  return(R)
+}
+
+# Combines gene-gene, SNP-gene and SNP-SNP correlation matrices of a region
+# into one matrix, genes first then SNPs:
+#   R_gene      t(R_snp_gene)
+#   R_snp_gene  R_snp
+combine_region_cor <- function(R_gene, R_snp_gene, R_snp) {
+  n_gene <- nrow(R_gene)
+  n_snp <- nrow(R_snp)
+  gidx <- seq_len(n_gene)
+  sidx <- n_gene + seq_len(n_snp)
+
+  # preallocate and fill in blocks, to avoid extra copies of the full matrix
+  R <- matrix(0, nrow = n_gene + n_snp, ncol = n_gene + n_snp)
+  R[gidx, gidx] <- R_gene
+  R[sidx, gidx] <- R_snp_gene
+  R[gidx, sidx] <- t(R_snp_gene)
+  R[sidx, sidx] <- R_snp
+
+  ids <- c(rownames(R_gene), rownames(R_snp))
+  dimnames(R) <- list(ids, ids)
+
+  return(R)
+}
+
 # Prepare .pvar file
 #
 # @param pgenf pgen file

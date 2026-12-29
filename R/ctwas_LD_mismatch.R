@@ -94,7 +94,6 @@ diagnose_LD_mismatch_susie <- function(region_ids,
 # z-scores using SuSiE RSS.
 #
 #' @importFrom stats pchisq
-#' @importFrom Matrix bdiag
 #' @importFrom ggplot2 ggtitle theme element_text
 compute_region_condz <- function(region_id,
                                  z_snp,
@@ -113,7 +112,7 @@ compute_region_condz <- function(region_id,
 
   if (length(LD_matrix_files) > 1) {
     R_snp <- lapply(LD_matrix_files, load_LD, format = LD_format, LD_loader_fun = LD_loader_fun)
-    R_snp <- suppressWarnings(as.matrix(bdiag(R_snp)))
+    R_snp <- combine_LD_blocks(R_snp)
   } else {
     R_snp <- load_LD(LD_matrix_files, format = LD_format, LD_loader_fun = LD_loader_fun)
   }
