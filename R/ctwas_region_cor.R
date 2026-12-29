@@ -220,14 +220,6 @@ compute_region_cor <- function(sids, gids, R_snp, LD_sids, weights) {
   })
   names(wgtlist) <- names(weights)
 
-  # subset LD matrix to SNPs (sids) in the region and SNPs in weights
-  all_wgt_snps <- unique(as.character(unlist(lapply(wgtlist, function(x){rownames(x)}))))
-  sidx <- which(LD_sids %in% c(sids, all_wgt_snps))
-  LD_sids <- LD_sids[sidx]
-  R_snp <- R_snp[sidx, sidx, drop = FALSE]
-  rm(all_wgt_snps)
-  rm(sidx)
-
   # compute correlation matrices
   n_snp <- nrow(R_snp)
   n_gene <- length(gids)
