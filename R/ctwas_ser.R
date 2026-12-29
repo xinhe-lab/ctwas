@@ -1,8 +1,8 @@
 # fit cTWAS version of single effect regression (SER) model with summary statistics
+# z-scores have a variance of 1 (shat2 = 1), so residual_variance is not needed
 ctwas_ser_rss <- function(z,
                           prior_variance,
                           prior_weights = NULL,
-                          residual_variance = 1,
                           null_method = c("ctwas", "susie", "none"),
                           null_weight = NULL,
                           normalize_prior = TRUE){
@@ -93,6 +93,11 @@ ctwas_ser_rss <- function(z,
 }
 
 # fit cTWAS version of single effect regression (SER) model with individual level data
+# Note: this function is not used in the summary statistics version of cTWAS,
+# which uses ctwas_ser_rss(). It is kept for analysis with individual level data.
+#
+# X and y are standardized to have mean 0 and variance 1,
+# scaled_prior_variance, mu, mu2 and post_var are on the scale of standardized effects
 ctwas_ser <- function(X, y,
                       scaled_prior_variance,
                       prior_weights = NULL,
@@ -103,97 +108,63 @@ ctwas_ser <- function(X, y,
 
   null_method = match.arg(null_method)
 
-  if (length(prior_weights) != ncol(X))
-    stop("Prior weights must have length of ncol(X)")
-
-  if (any(prior_weights < 0 | prior_weights > 1))
-    warning("Prior weights must be between 0 and 1")
+  if (nrow(X) != length(y))
+    stop("The number of rows in X must match the length of y")
 
   p = ncol(X)
-  n = nrow(X)
-
-  # Center and scale input.
-  X = set_X_attributes(X, center = TRUE, scale = TRUE)
-  y = scale(y, center = TRUE, scale = TRUE)
-
-  XtX = crossprod(X)
-  Xty = drop(crossprod(X,y))
-  dXtX = diag(XtX)
-
-  betahat = (1/dXtX) * Xty
-  shat2 = residual_variance / dXtX
-  z = betahat / sqrt(shat2)
 
   if (is.null(prior_weights))
     prior_weights = rep(1/p,p)
 
-  if (null_method == "susie") {
-    if (!is.null(null_weight)){
-      if (!is.numeric(null_weight))
-        stop("Null weight must be numeric")
-      if (null_weight < 0 || null_weight >= 1)
-        stop("Null weight must be between 0 and 1")
-    }else{
-      null_weight = max(0, 1 - sum(prior_weights))
-    }
-    if (normalize_prior){
-      # rescale prior_weights and null_weight, so that they sum to 1
-      sum_prior_weights = sum(prior_weights) + null_weight
-      prior_weights = prior_weights / sum_prior_weights
-      null_weight = null_weight / sum_prior_weights
-    }
-    prior_null = null_weight
-    prior_configs = prior_weights
-  } else if (null_method == "ctwas") {
-    prior_null = prod(1 - prior_weights)
-    prior_odds = prior_weights / (1-prior_weights)
-    prior_configs = prior_odds * prior_null
-  } else if (null_method == "none") {
-    prior_null = 0
-    if (normalize_prior){
-      # rescale prior_weights, so that they sum to 1
-      prior_weights = prior_weights / sum(prior_weights)
-    }
-    prior_configs = prior_weights
-  }
+  if (length(prior_weights) != p)
+    stop("Prior weights must have length of ncol(X)")
 
-  # compute BF using the Wakefield's formula
-  gamma = scaled_prior_variance / (scaled_prior_variance + shat2)
-  lbf = log(sqrt(1-gamma)) - (-1/2 * z^2  * gamma)
-  maxlbf = max(lbf)
-  maxbf = exp(maxlbf)
+  if (!length(scaled_prior_variance) %in% c(1, p))
+    stop("scaled_prior_variance must have length of 1 or ncol(X)")
 
-  # w is proportional to BF, but subtract max for numerical stability.
-  w = exp(lbf - maxlbf)
+  # Center and scale input.
+  # Note: set_X_attributes() only computes the column means and SDs,
+  # it does not change the values in X
+  X = set_X_attributes(X, center = TRUE, scale = TRUE)
+  dXtX = attr(X, "d")
+  X = scale(X, center = attr(X, "scaled:center"), scale = attr(X, "scaled:scale"))
+  y = drop(scale(y, center = TRUE, scale = TRUE))
 
-  # posterior prob for each variable
-  null_w = prior_null/maxbf
-  weighted_w = prior_configs * w
-  weighted_sum_w = sum(weighted_w)
+  # effect size and variance of the estimate for each variable
+  betahat = drop(crossprod(X,y)) / dXtX
+  shat2 = residual_variance / dXtX
+  z = betahat / sqrt(shat2)
 
-  if (null_method == "ctwas") {
-    weighted_w_scaled = prior_odds * w
-    alpha = weighted_w_scaled / (1/maxbf + sum(weighted_w_scaled))
-  } else {
-    alpha = weighted_w / (null_w + weighted_sum_w)
-  }
+  # convert prior variance to z-score scale
+  scaled_prior_variance = rep_len(as.vector(scaled_prior_variance), p)
+  prior_variance = scaled_prior_variance / shat2
 
-  # compute posterior mean and second moment
+  # constant variables have no information about the effect (BF = 1)
+  constant_idx = which(dXtX == 0)
+  betahat[constant_idx] = 0
+  z[constant_idx] = 0
+
+  # fit SER model with z-scores
+  res = ctwas_ser_rss(z,
+                      prior_variance = prior_variance,
+                      prior_weights = prior_weights,
+                      null_method = null_method,
+                      null_weight = null_weight,
+                      normalize_prior = normalize_prior)
+
+  # compute posterior mean and second moment on the scale of standardized effects
   post_var = (1/scaled_prior_variance + 1/shat2)^(-1) # posterior variance
-  post_mean =  post_var * betahat / shat2 # posterior mean
+  post_mean = post_var * betahat / shat2 # posterior mean
   post_mean2 = post_var + post_mean^2 # Second moment
 
-  # compute the marginal log-likelihood (minus the constant of loglik_null)
-  loglik = log(null_w + weighted_sum_w) + maxlbf
-
-  return(list(alpha = alpha,
+  return(list(alpha = res$alpha,
               post_var = post_var,
               mu = post_mean,
               mu2 = post_mean2,
-              lbf = lbf,
-              loglik = loglik,
-              prior_null = prior_null,
-              prior_configs = prior_configs,
+              lbf = res$lbf,
+              loglik = res$loglik,
+              prior_null = res$prior_null,
+              prior_configs = res$prior_configs,
               scaled_prior_variance = scaled_prior_variance))
 }
 
