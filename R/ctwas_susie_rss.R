@@ -59,8 +59,10 @@ anno_susie <- function(susie_res,
                        include_prior = FALSE,
                        include_mu2 = FALSE) {
 
+  # get molecular IDs by removing everything from the first "|" in gene IDs
+  # e.g. "ENSG00000007384.15|liver_expression" -> "ENSG00000007384.15"
   gene_df <- data.frame(id = gids,
-                        molecular_id = sapply(strsplit(gids, split = "[|]"), "[[", 1),
+                        molecular_id = sub("[|].*", "", gids),
                         type = g_type, context = g_context, group = g_group)
 
   snp_df <- data.frame(id = sids,

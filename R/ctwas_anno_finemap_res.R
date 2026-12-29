@@ -10,7 +10,9 @@ get_molecular_ids <- function(finemap_res){
   molecular_ids <- finemap_res$id
   gidx <- which(finemap_res$group!="SNP")
   gids <- finemap_res$id[gidx]
-  molecular_ids[gidx] <- sapply(strsplit(gids, split = "[|]"), "[[", 1)
+  # remove everything from the first "|" in gene IDs
+  # e.g. "ENSG00000007384.15|liver_expression" -> "ENSG00000007384.15"
+  molecular_ids[gidx] <- sub("[|].*", "", gids)
   return(molecular_ids)
 }
 
@@ -93,7 +95,7 @@ anno_finemap_res <- function(finemap_res,
 
       # extract gene ids
       if (is.null(finemap_gene_res$molecular_id)) {
-        finemap_gene_res$molecular_id <- sapply(strsplit(finemap_gene_res$id, split = "[|]"), "[[", 1)
+        finemap_gene_res$molecular_id <- sub("[|].*", "", finemap_gene_res$id)
       }
 
       # Map molecular traits to genes, allow for many-to-many matching, return all matches
@@ -190,7 +192,7 @@ anno_susie_alpha_res <- function(susie_alpha_res,
 
     # extract molecular ids
     if (is.null(susie_alpha_res$molecular_id)) {
-      susie_alpha_res$molecular_id <- sapply(strsplit(susie_alpha_res$id, split = "[|]"), "[[", 1)
+      susie_alpha_res$molecular_id <- sub("[|].*", "", susie_alpha_res$id)
     }
 
     # Map molecular traits to genes, allow for many-to-many matching, return all matches
@@ -307,7 +309,8 @@ get_gene_annot_from_ens_db <- function(ens_db, gene_ids) {
 
   gene_ids <- unique(na.omit(gene_ids))
   if (any(grep("[.]", gene_ids))) {
-    gene_ids_trimmed <- sapply(strsplit(gene_ids, split = "[.]"), "[[", 1)
+    # e.g. "ENSG00000007384.15" -> "ENSG00000007384"
+    gene_ids_trimmed <- sub("[.].*", "", gene_ids)
   } else {
     gene_ids_trimmed <- gene_ids
   }
