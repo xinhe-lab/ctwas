@@ -204,6 +204,7 @@ finemap_regions <- function(region_data,
   }
 
   region_ids <- names(region_data)
+  # region sizes are uneven, assign the next region when a core is free
   res <- mclapply_check(region_ids, function(region_id){
     finemap_single_region(region_data = region_data,
                           region_id = region_id,
@@ -229,7 +230,7 @@ finemap_regions <- function(region_data,
                           snpinfo_loader_fun = snpinfo_loader_fun,
                           verbose = verbose,
                           ...)
-  }, mc.cores = ncore, stop_if_missing = TRUE)
+  }, mc.cores = ncore, stop_if_missing = TRUE, mc.preschedule = FALSE)
 
   finemap_res <- do.call(rbind, lapply(res, "[[", "susie_res_df"))
   rownames(finemap_res) <- NULL

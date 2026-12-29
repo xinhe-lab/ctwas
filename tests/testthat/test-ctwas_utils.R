@@ -37,3 +37,26 @@ test_that("combine_LD_blocks combines LD matrices into a block diagonal matrix",
   expect_true(all(R[outer(block, block, "!=")] == 0))
   expect_identical(R, as.matrix(Matrix::bdiag(R_list)))
 })
+
+test_that("mclapply_check returns results in order", {
+  skip_on_os("windows")
+  X <- c(a = 3, b = 1, c = 2, d = 5, e = 4)
+  # later jobs finish first
+  f <- function(x) { Sys.sleep(0.02 * x); x^2 }
+  expected <- lapply(X, f)
+
+  expect_identical(mclapply_check(X, f, mc.cores = 1), expected)
+  expect_identical(mclapply_check(X, f, mc.cores = 2), expected)
+  expect_identical(mclapply_check(X, f, mc.cores = 2, mc.preschedule = FALSE), expected)
+})
+
+test_that("mclapply_check stops if results are missing", {
+  skip_on_os("windows")
+  f <- function(x) if (x == 2) NULL else x
+
+  for (preschedule in c(TRUE, FALSE)) {
+    expect_error(mclapply_check(1:4, f, mc.cores = 2, stop_if_missing = TRUE,
+                                mc.preschedule = preschedule),
+                 "'NULL' found in mclapply output")
+  }
+})

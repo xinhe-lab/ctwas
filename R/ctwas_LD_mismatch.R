@@ -60,13 +60,14 @@ diagnose_LD_mismatch_susie <- function(region_ids,
 
   LD_format <- match.arg(LD_format)
 
+  # region sizes are uneven, assign the next region when a core is free
   condz_res <- mclapply_check(region_ids, function(region_id){
     compute_region_condz(region_id, z_snp, LD_map, gwas_n,
                          plot = plot,
                          LD_format = LD_format,
                          LD_loader_fun = LD_loader_fun,
                          snpinfo_loader_fun = snpinfo_loader_fun)
-  }, mc.cores = ncore, stop_if_missing = TRUE)
+  }, mc.cores = ncore, stop_if_missing = TRUE, mc.preschedule = FALSE)
   names(condz_res) <- region_ids
 
   condz_list <- lapply(condz_res, "[[", "condz_stats")

@@ -439,13 +439,21 @@ check_n_snps <- function(snp_map, z_snp, weights){
 
 
 # run mclapply and check to see if NULL was found in mclapply output.
+# mc.preschedule:
+#   TRUE (default): assign jobs to cores in advance, best for many quick jobs.
+#     Used in EM (fit_EM), region screening, and most other steps.
+#   FALSE: start a new process for each job when a core is free. This balances
+#     slow jobs with uneven running times better, but adds overhead for each job.
+#     Used in fine-mapping with LD (finemap_regions),
+#     and LD mismatch diagnosis (diagnose_LD_mismatch_susie).
 #' @importFrom parallel mclapply
 #' @importFrom logging logwarn
-mclapply_check <- function(X, FUN, mc.cores = 1, stop_if_missing = FALSE){
+mclapply_check <- function(X, FUN, mc.cores = 1, stop_if_missing = FALSE,
+                           mc.preschedule = TRUE){
   if (length(X) <= 1 || mc.cores == 1) {
     res <- lapply(X, FUN)
   } else {
-    res <- mclapply(X, FUN, mc.cores = mc.cores)
+    res <- mclapply(X, FUN, mc.cores = mc.cores, mc.preschedule = mc.preschedule)
     if (any(sapply(res, is.null))) {
       msg <- paste("'NULL' found in mclapply output. Results may be incomplete!",
                    "Try more memory or ncore = 1.")
