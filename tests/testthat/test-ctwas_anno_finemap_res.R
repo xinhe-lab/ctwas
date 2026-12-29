@@ -54,3 +54,30 @@ test_that("anno_susie_alpha_res works", {
 })
 
 
+
+test_that("get_gene_annot_from_ens_db works", {
+  skip_if_not_installed("EnsDb.Hsapiens.v86")
+  ens_db <- EnsDb.Hsapiens.v86::EnsDb.Hsapiens.v86
+
+  # with version numbers, a duplicated ID, a missing value and an unknown ID
+  gene_ids <- c("ENSG00000169174.10", "ENSG00000130164.13", "ENSG00000169174.10",
+                NA, "ENSG99999999999.1")
+
+  capture.output({
+    gene_annot <- get_gene_annot_from_ens_db(ens_db, gene_ids)
+  })
+
+  expect_equal(colnames(gene_annot),
+               c("gene_id", "gene_name", "gene_type", "chrom", "start", "end"))
+  # keeps the original IDs and their order
+  expect_equal(gene_annot$gene_id, c("ENSG00000169174.10", "ENSG00000130164.13"))
+  expect_equal(gene_annot$gene_name, c("PCSK9", "LDLR"))
+  expect_equal(gene_annot$gene_type, c("protein_coding", "protein_coding"))
+  expect_equal(as.character(gene_annot$chrom), c("1", "19"))
+  expect_true(all(gene_annot$start < gene_annot$end))
+
+  # same annotations without version numbers
+  gene_annot2 <- get_gene_annot_from_ens_db(ens_db, c("ENSG00000169174", "ENSG00000130164"))
+  expect_equal(gene_annot2$gene_id, c("ENSG00000169174", "ENSG00000130164"))
+  expect_equal(gene_annot2[, -1], gene_annot[, -1])
+})
