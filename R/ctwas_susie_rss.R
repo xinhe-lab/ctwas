@@ -233,6 +233,8 @@ initialize_group_priors <- function(group_prior = NULL, group_prior_var = NULL, 
 
 
 # set prior and prior variance values for the region
+# gs_group: group of each variable, as group names,
+# or integer indices of the groups in pi_prior and V_prior (faster, used in EM)
 set_region_susie_priors <- function(pi_prior, V_prior, gs_group, L,
                                     null_method = c("ctwas", "susie", "none"),
                                     null_weight = NULL){
