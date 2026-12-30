@@ -50,8 +50,6 @@ Imports:
 Suggests: 
     Rfast,
     pgenlibr,
-    foreach,
-    doParallel,
     enrichR,
     DT,
     htmltools,

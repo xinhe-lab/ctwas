@@ -172,10 +172,7 @@ read_weight_predictdb <- function (weight,
   corelist <- lapply(1:ncore, function(core){njobs <- ceiling(nrow(gnames_all)/ncore); jobs <- ((core-1)*njobs+1):(core*njobs); jobs[jobs<=nrow(gnames_all)]})
   names(corelist) <- 1:ncore
 
-  cl <- parallel::makeCluster(ncore, outfile = "")
-  doParallel::registerDoParallel(cl)
-
-  outlist <- foreach::foreach(core = 1:ncore, .combine = "c", .packages = "ctwas") %dopar% {
+  outlist <- mclapply_check(1:ncore, function(core){
     gnames_core <- gnames_all[corelist[[core]],,drop=F]
     weights_core <- unique(gnames_core$weight)
 
@@ -277,9 +274,8 @@ read_weight_predictdb <- function (weight,
     }
 
     outlist_core
-  }
-
-  parallel::stopCluster(cl)
+  }, mc.cores = ncore)
+  outlist <- do.call(c, outlist)
 
   exprlist_weight <- lapply(names(outlist), function(x){outlist[[x]][c("chrom","p0","p1","wgt","gname","weight_name")]})
   names(exprlist_weight) <- names(outlist)
@@ -325,7 +321,7 @@ read_weight_fusion <- function (weight, chrom,
       load(wf)
       gname <- wgtpos[i, "ID"]
       if (isTRUE(harmonize_wgt)) {
-        w <- harmonize_wgt_ld(wgt.matrix, snps, ld_snpinfo, strand_ambig_action=strand_ambig_action)
+        w <- harmonize_wgt_ld_old(wgt.matrix, snps, ld_snpinfo, strand_ambig_action=strand_ambig_action)
         wgt.matrix <- w[["wgt"]]
         snps <- w[["snps"]]
       } else {

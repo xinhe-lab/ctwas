@@ -29,7 +29,6 @@ jobs:
           install.packages(c("crayon","rcmdcheck","tidyr","BiocManager"))
           install.packages(c("Rfast","pgenlibr","enrichR", "DT","htmltools"))
           install.packages(c("knitr","rmarkdown","testthat"))
-          install.packages(c("parallel","foreach","doParallel"))
           BiocManager::install("GenomeInfoDb",ask = FALSE)
           BiocManager::install("ensembldb",ask = FALSE)
           BiocManager::install("AnnotationFilter",ask = FALSE)
