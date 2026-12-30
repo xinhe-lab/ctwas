@@ -108,3 +108,25 @@ test_that("mclapply_check stops with the error message if a parallel job fails",
   # same results as with one core if no jobs fail
   expect_equal(mclapply_check(3:6, fun, mc.cores = 2), lapply(3:6, fun))
 })
+
+test_that("region IDs do not use scientific notation", {
+  # numeric, integer and character positions
+  expect_equal(make_region_id(1, c(100000, 1234567), c(1234567, 2e6)),
+               c("1_100000_1234567", "1_1234567_2000000"))
+  expect_equal(make_region_id(1L, 100000L, 200000L), "1_100000_200000")
+  expect_equal(make_region_id("1", "100000", "200000"), "1_100000_200000")
+
+  # region IDs created from region_info
+  region_info <- data.frame(chrom = 1, start = c(100000, 200000), stop = c(200000, 300000))
+  snp_info <- data.frame(chrom = 1, id = c("rs1", "rs2"), pos = c(150000, 250000), alt = "A", ref = "G")
+  res <- create_snp_map(region_info, snp_info)
+  expect_equal(res$region_info$region_id, c("1_100000_200000", "1_200000_300000"))
+  expect_equal(names(res$snp_map), res$region_info$region_id)
+
+  # region IDs of merged regions
+  boundary_genes <- data.frame(chrom = 1, id = "gene1", region_start = 100000, region_stop = 300000,
+                               region_id = paste(res$region_info$region_id, collapse = ","), n_regions = 2)
+  capture.output(merged_res <- create_merged_snp_map(boundary_genes, res$region_info, res$snp_map))
+  expect_equal(merged_res$merged_region_info$region_id, "1_100000_300000")
+  expect_equal(names(merged_res$merged_snp_map), "1_100000_300000")
+})

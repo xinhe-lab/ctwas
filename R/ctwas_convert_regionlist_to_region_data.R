@@ -24,7 +24,7 @@ convert_regionlist_to_region_data <- function(regionlist,
         stop(paste("Region does not match in chr:", b, "rn:", rn))
       }
       regiondata$chrom <- b
-      region_id <- paste0(regiondata$chrom, "_", regiondata$start, "_", regiondata$stop)
+      region_id <- make_region_id(regiondata$chrom, regiondata$start, regiondata$stop)
       regiondata$region_id <- region_id
       regiondata$thin <- thin
       region_data[[region_id]] <- regiondata[c("region_id", "chrom", "start", "stop", "minpos", "maxpos", "thin", "gid", "sid")]
@@ -50,7 +50,7 @@ convert_region_tags_to_region_id <- function(region_info, region_tags1, region_t
 
   region_info <- region_info[order(region_info$chrom, region_info$start),]
   if (is.null(region_info$region_id)) {
-    region_info$region_id <- paste0(region_info$chrom, "_", region_info$start, "_", region_info$stop)
+    region_info$region_id <- make_region_id(region_info$chrom, region_info$start, region_info$stop)
   }
 
   region_ids <- sapply(1:nrow(region_tags_df), function(i){

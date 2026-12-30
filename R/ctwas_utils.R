@@ -438,6 +438,13 @@ check_n_snps <- function(snp_map, z_snp, weights){
 }
 
 
+# Create region IDs: chrom_start_stop
+# "%.0f" avoids scientific notation, e.g. 100000 instead of 1e+05
+make_region_id <- function(chrom, start, stop) {
+  sprintf("%s_%.0f_%.0f", chrom, as.numeric(start), as.numeric(stop))
+}
+
+
 # Run mclapply and check the results.
 # Stops if any jobs failed, or if any workers did not return a result
 # (e.g. terminated because of insufficient memory).

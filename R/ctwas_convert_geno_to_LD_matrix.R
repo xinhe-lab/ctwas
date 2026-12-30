@@ -78,7 +78,7 @@ convert_geno_to_LD_matrix <- function(region_info,
   region_info <- region_info[order(region_info$chrom, region_info$start), ]
 
   if (is.null(region_info$region_id)) {
-    region_info$region_id <- paste(region_info$chrom, region_info$start, region_info$stop, sep = "_")
+    region_info$region_id <- make_region_id(region_info$chrom, region_info$start, region_info$stop)
   }
 
   # load variant positions from varinfo_files

@@ -287,7 +287,7 @@ create_merged_snp_LD_map <- function(boundary_genes,
     new_region_chrom <- df$chrom[1]
     new_region_start <- min(df$region_start)
     new_region_stop <- max(df$region_stop)
-    new_region_id <- paste0(new_region_chrom, "_", new_region_start, "_", new_region_stop)
+    new_region_id <- make_region_id(new_region_chrom, new_region_start, new_region_stop)
 
     old_region_ids <- unique(unlist(strsplit(df$region_id, split = ",")))
 
@@ -342,7 +342,7 @@ create_merged_snp_map <- function(boundary_genes,
     new_region_chrom <- df$chrom[1]
     new_region_start <- min(df$region_start)
     new_region_stop <- max(df$region_stop)
-    new_region_id <- paste0(new_region_chrom, "_", new_region_start, "_", new_region_stop)
+    new_region_id <- make_region_id(new_region_chrom, new_region_start, new_region_stop)
 
     old_region_ids <- unique(unlist(strsplit(df$region_id, split = ",")))
 

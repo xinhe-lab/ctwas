@@ -37,7 +37,7 @@ create_snp_map <- function(region_info,
 
   # assign region ids if not available
   if (is.null(region_info$region_id)) {
-    region_info$region_id <- paste0(region_info$chrom, "_", region_info$start, "_", region_info$stop)
+    region_info$region_id <- make_region_id(region_info$chrom, region_info$start, region_info$stop)
   }
   rownames(region_info) <- NULL
 
@@ -101,7 +101,7 @@ create_snp_LD_map <- function(region_metatable,
 
   # assign region ids if not available
   if (is.null(region_info$region_id)) {
-    region_info$region_id <- paste0(region_info$chrom, "_", region_info$start, "_", region_info$stop)
+    region_info$region_id <- make_region_id(region_info$chrom, region_info$start, region_info$stop)
   }
   rownames(region_info) <- NULL
   region_info <- region_info[,c("chrom", "start", "stop", "region_id")]
