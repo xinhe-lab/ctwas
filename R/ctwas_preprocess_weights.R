@@ -322,7 +322,7 @@ process_weights <- function(molecular_id,
 
   # use top n SNPs in weights
   if (!is.null(top_n_snps)) {
-    wgt <- wgt[order(-abs(wgt[,"weight"])), ]
+    wgt <- wgt[order(-abs(wgt[,"weight"])), , drop = FALSE]
     wgt <- head(wgt,top_n_snps)
     wgt.snp_ids <- rownames(wgt)
   }

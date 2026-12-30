@@ -102,3 +102,38 @@ test_that("preprocess_weights with FUSION weights works", {
   expect_equal(weights, expected_weights)
 
 })
+
+test_that("process_weights keeps the top n SNPs with the largest abs(weights)", {
+
+  # gene1 has 7 SNPs, gene2 has 3 SNPs
+  weight <- c(0.1, 0.5, -0.3, 0.05, 0.4, -0.2, 0.02)
+  make_weight_table <- function(gene, idx) {
+    data.frame(gene = gene, rsid = paste0("rs", idx), varID = paste0("chr1_", idx, "_G_A_b38"),
+               ref_allele = "G", eff_allele = "A", weight = weight[idx])
+  }
+  weight_table <- rbind(make_weight_table("gene1", 1:7), make_weight_table("gene2", 1:3))
+  snp_info <- data.frame(chrom = 1, id = paste0("rs", 1:7), pos = 1:7,
+                         alt = "A", ref = "G", variance = 1)
+
+  run_process_weights <- function(gene, top_n_snps) {
+    process_weights(gene, type = "expression", context = "liver",
+                    weight_name = "liver_expression", weight_table = weight_table,
+                    cov_table = NULL, snp_info = snp_info,
+                    weight_format = "PredictDB", top_n_snps = top_n_snps)
+  }
+
+  # keep the top 5 SNPs in gene1
+  res <- run_process_weights("gene1", 5)
+  expect_equal(res$wgt[, "weight"], c(rs2 = 0.5, rs5 = 0.4, rs3 = -0.3, rs6 = -0.2, rs1 = 0.1))
+  expect_equal(res$n_wgt, 5)
+  expect_equal(c(res$p0, res$p1), c(1, 6))
+
+  # keep all SNPs in gene2, as it has fewer than 5 SNPs
+  res <- run_process_weights("gene2", 5)
+  expect_equal(res$wgt[, "weight"], c(rs2 = 0.5, rs3 = -0.3, rs1 = 0.1))
+  expect_equal(res$n_wgt, 3)
+
+  # weights are still a matrix with one SNP
+  res <- run_process_weights("gene1", 1)
+  expect_equal(res$wgt, matrix(0.5, dimnames = list("rs2", "weight")))
+})
