@@ -14,8 +14,9 @@ preprocess_z_snp(
 )
 }
 \arguments{
-\item{z_snp}{A data frame with two columns: "id", "A1", "A2", "z".
-giving the z scores for snps. "A1" is effect allele. "A2" is the other allele.}
+\item{z_snp}{A data frame with four columns: "id", "A1", "A2", "z",
+giving the z scores for snps. "A1" is effect allele. "A2" is the other allele.
+SNPs with missing values in these columns are removed. Other columns are dropped.}
 
 \item{snp_map}{a list of SNP-to-region map for the reference.}
 
@@ -29,7 +30,7 @@ GWAS variant IDs to the reference variant format.}
 \item{logfile}{The log filename. If NULL, print log info on screen.}
 }
 \value{
-a data frame preprocessed GWAS z-scores
+a data frame of preprocessed GWAS z-scores, with columns "id", "A1", "A2", "z".
 }
 \description{
 Preprocess GWAS z-scores, harmonize GWAS z-scores with LD reference

@@ -1,7 +1,8 @@
 #' @title Preprocess GWAS z-scores, harmonize GWAS z-scores with LD reference
 #'
-#' @param z_snp A data frame with two columns: "id", "A1", "A2", "z".
+#' @param z_snp A data frame with four columns: "id", "A1", "A2", "z",
 #' giving the z scores for snps. "A1" is effect allele. "A2" is the other allele.
+#' SNPs with missing values in these columns are removed. Other columns are dropped.
 #'
 #' @param snp_map a list of SNP-to-region map for the reference.
 #'
@@ -14,10 +15,11 @@
 #'
 #' @param logfile The log filename. If NULL, print log info on screen.
 #'
-#' @return a data frame preprocessed GWAS z-scores
+#' @return a data frame of preprocessed GWAS z-scores, with columns "id", "A1", "A2", "z".
 #'
 #' @importFrom logging addHandler loginfo writeToFile
 #' @importFrom data.table rbindlist
+#' @importFrom stats complete.cases
 #'
 #' @export
 #'
@@ -42,11 +44,14 @@ preprocess_z_snp <- function(z_snp,
 
   loginfo("z_snp has %d variants in total", length(z_snp$id))
 
-  # remove SNPs with missing values
-  if (anyNA(z_snp)){
-    missing.idx <- which(is.na(z_snp$z))
-    loginfo("Remove variants with %d missing z-scores", length(missing.idx))
-    z_snp <- z_snp[-missing.idx,]
+  # only keep the required columns
+  z_snp <- as.data.frame(z_snp)[, c("id", "A1", "A2", "z")]
+
+  # remove SNPs with missing IDs, alleles or z-scores
+  missing.idx <- which(!complete.cases(z_snp))
+  if (length(missing.idx) > 0){
+    loginfo("Remove %d variants with missing IDs, alleles or z-scores", length(missing.idx))
+    z_snp <- z_snp[-missing.idx, , drop = FALSE]
   }
 
   # convert format of variant IDs
