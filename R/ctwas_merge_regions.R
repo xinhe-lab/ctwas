@@ -277,10 +277,10 @@ create_merged_snp_LD_map <- function(boundary_genes,
   # For each new region, get the region IDs for the regions to be merged
   merge_labels <- unique(boundary_genes$merge_label)
 
-  merged_region_info <- data.frame()
+  merged_region_info <- list()
   merged_snp_map <- list()
-  merged_LD_map <- data.frame()
-  merged_region_id_map <- data.frame()
+  merged_LD_map <- list()
+  merged_region_id_map <- list()
 
   for(merge_label in merge_labels){
     df <- boundary_genes[boundary_genes$merge_label == merge_label,,drop=FALSE]
@@ -291,26 +291,27 @@ create_merged_snp_LD_map <- function(boundary_genes,
 
     old_region_ids <- unique(unlist(strsplit(df$region_id, split = ",")))
 
-    merged_region_info <- rbind(merged_region_info,
-                                data.frame(chrom = new_region_chrom,
-                                           start = new_region_start,
-                                           stop = new_region_stop,
-                                           region_id = new_region_id))
+    merged_region_info[[new_region_id]] <- data.frame(chrom = new_region_chrom,
+                                                      start = new_region_start,
+                                                      stop = new_region_stop,
+                                                      region_id = new_region_id)
 
     old_LD_files <- paste(LD_map$LD_file[match(old_region_ids, LD_map$region_id)], collapse = ",")
     old_SNP_files <- paste(LD_map$SNP_file[match(old_region_ids, LD_map$region_id)], collapse = ",")
-    merged_LD_map <- rbind(merged_LD_map,
-                           data.frame(region_id = new_region_id,
-                                      LD_file = old_LD_files,
-                                      SNP_file = old_SNP_files))
+    merged_LD_map[[new_region_id]] <- data.frame(region_id = new_region_id,
+                                                 LD_file = old_LD_files,
+                                                 SNP_file = old_SNP_files)
 
     merged_snp_map[[new_region_id]] <-  do.call(rbind, snp_map[old_region_ids])
 
-    merged_region_id_map <- rbind(merged_region_id_map,
-                                  data.frame(region_id = new_region_id,
-                                             old_region_ids = paste(old_region_ids, collapse = ",")))
-
+    merged_region_id_map[[new_region_id]] <- data.frame(region_id = new_region_id,
+                                                        old_region_ids = paste(old_region_ids, collapse = ","))
   }
+
+  # combine into data frames (empty data frames if there are no regions to merge)
+  merged_region_info <- as.data.frame(do.call(rbind, unname(merged_region_info)))
+  merged_LD_map <- as.data.frame(do.call(rbind, unname(merged_LD_map)))
+  merged_region_id_map <- as.data.frame(do.call(rbind, unname(merged_region_id_map)))
 
   loginfo("Merge boundary genes into %d regions", nrow(merged_region_info))
 
@@ -331,9 +332,9 @@ create_merged_snp_map <- function(boundary_genes,
   # For each new region, get the region IDs for the regions to be merged
   merge_labels <- unique(boundary_genes$merge_label)
 
-  merged_region_info <- data.frame()
+  merged_region_info <- list()
   merged_snp_map <- list()
-  merged_region_id_map <- data.frame()
+  merged_region_id_map <- list()
   for(merge_label in merge_labels){
     # pool together all the regions for each merge_label,
     # and get the new region start and stop positions
@@ -345,18 +346,20 @@ create_merged_snp_map <- function(boundary_genes,
 
     old_region_ids <- unique(unlist(strsplit(df$region_id, split = ",")))
 
-    merged_region_info <- rbind(merged_region_info,
-                                data.frame(chrom = new_region_chrom,
-                                           start = new_region_start,
-                                           stop = new_region_stop,
-                                           region_id = new_region_id))
+    merged_region_info[[new_region_id]] <- data.frame(chrom = new_region_chrom,
+                                                      start = new_region_start,
+                                                      stop = new_region_stop,
+                                                      region_id = new_region_id)
 
     merged_snp_map[[new_region_id]] <-  do.call(rbind, snp_map[old_region_ids])
 
-    merged_region_id_map <- rbind(merged_region_id_map,
-                                  data.frame(region_id = new_region_id,
-                                             old_region_ids = paste(old_region_ids, collapse = ",")))
+    merged_region_id_map[[new_region_id]] <- data.frame(region_id = new_region_id,
+                                                        old_region_ids = paste(old_region_ids, collapse = ","))
   }
+
+  # combine into data frames (empty data frames if there are no regions to merge)
+  merged_region_info <- as.data.frame(do.call(rbind, unname(merged_region_info)))
+  merged_region_id_map <- as.data.frame(do.call(rbind, unname(merged_region_id_map)))
 
   loginfo("Merge boundary genes into %d regions", nrow(merged_region_info))
 
