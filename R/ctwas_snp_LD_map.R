@@ -113,11 +113,11 @@ create_snp_LD_map <- function(region_metatable,
   } else {
     snp_map <- lapply(region_metatable$SNP_file, read_snp_info_file)
   }
-  names(snp_map) <- region_metatable$region_id
+  names(snp_map) <- region_info$region_id
 
   # map LD to regions
   stopifnot(all(file.exists(region_metatable$LD_file)))
-  LD_map <- data.frame(region_id = region_metatable$region_id,
+  LD_map <- data.frame(region_id = region_info$region_id,
                        LD_file = region_metatable$LD_file,
                        SNP_file = region_metatable$SNP_file)
 

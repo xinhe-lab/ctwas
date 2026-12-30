@@ -53,3 +53,30 @@ test_that("create_snp_LD_map works", {
   expect_equal(LD_map, expected_LD_map)
 
 })
+
+test_that("create_snp_LD_map creates region IDs if not available", {
+
+  # two regions with two SNPs each
+  LD_files <- tempfile(c("LD1", "LD2"), fileext = ".RDS")
+  SNP_files <- tempfile(c("SNP1", "SNP2"), fileext = ".Rvar")
+  on.exit(unlink(c(LD_files, SNP_files)))
+  for (i in 1:2) {
+    saveRDS(diag(2), LD_files[i])
+    snp_info <- data.frame(chrom = 1, id = paste0("rs", i, 1:2), pos = i * 1000 + 1:2,
+                           alt = "A", ref = "G")
+    write.table(snp_info, SNP_files[i], sep = "\t", quote = FALSE, row.names = FALSE)
+  }
+
+  region_metatable <- data.frame(chrom = 1, start = c(1000, 2000), stop = c(2000, 3000),
+                                 LD_file = LD_files, SNP_file = SNP_files)
+  region_ids <- c("1_1000_2000", "1_2000_3000")
+  res <- create_snp_LD_map(region_metatable)
+
+  expect_equal(res$region_info$region_id, region_ids)
+  expect_equal(names(res$snp_map), region_ids)
+  expect_equal(res$snp_map[["1_2000_3000"]]$id, c("rs21", "rs22"))
+  expect_equal(res$LD_map, data.frame(region_id = region_ids, LD_file = LD_files, SNP_file = SNP_files))
+
+  # same results if region IDs are provided
+  expect_equal(create_snp_LD_map(cbind(region_metatable, region_id = region_ids)), res)
+})
