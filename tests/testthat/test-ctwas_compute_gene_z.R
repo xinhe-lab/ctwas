@@ -105,3 +105,24 @@ test_that("select_boundary_genes works", {
   expect_equal(selected_boundary_genes, expected_postprocess_region_merging_res$selected_boundary_genes)
 
 })
+
+test_that("compute_gene_z removes genes with missing or infinite z-scores", {
+
+  z_snp <- data.frame(id = c("rs1", "rs2"), A1 = "A", A2 = "G", z = c(3, 1))
+
+  # genes with the same weights and different LD between the two SNPs
+  make_weight <- function(R_wgt) {
+    list(wgt = matrix(c(1, -1), dimnames = list(c("rs1", "rs2"), "weight")),
+         R_wgt = R_wgt, type = "expression", context = "liver")
+  }
+  weights <- list(valid = make_weight(diag(2)),
+                  missing_LD = make_weight(matrix(c(1, NA, NA, 1), 2)),
+                  negative_variance = make_weight(matrix(c(1, 1.1, 1.1, 1), 2)),
+                  zero_variance = make_weight(matrix(1, 2, 2)))
+
+  # sqrt() warns about the negative variance
+  capture.output(z_gene <- suppressWarnings(compute_gene_z(z_snp, weights)))
+
+  expect_equal(z_gene$id, "valid")
+  expect_equal(z_gene$z, (3 - 1) / sqrt(2))
+})

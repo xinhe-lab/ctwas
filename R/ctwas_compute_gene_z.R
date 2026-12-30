@@ -63,11 +63,14 @@ compute_gene_z <- function (z_snp,
   z_gene <- do.call("rbind", z_gene)
   rownames(z_gene) <- NULL
 
-  if (any(abs(z_gene$z) == Inf)) {
-    logwarn("z_gene has Inf z-scores!")
-    drop_idx <- which(abs(z_gene$z) == Inf)
-    loginfo("Remove %d genes with Inf z-scores.", length(drop_idx))
-    z_gene <- z_gene[-drop_idx, ]
+  # remove genes with missing or infinite z-scores,
+  # e.g. R_wgt has missing values, or the variance is not positive
+  drop_idx <- which(!is.finite(z_gene$z))
+  if (length(drop_idx) > 0) {
+    logwarn("Remove %d genes with missing or infinite z-scores: %s",
+            length(drop_idx), paste(head(z_gene$id[drop_idx], 5), collapse = ", "))
+    z_gene <- z_gene[-drop_idx, , drop = FALSE]
+    rownames(z_gene) <- NULL
   }
 
   return(z_gene)
