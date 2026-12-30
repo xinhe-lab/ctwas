@@ -136,7 +136,7 @@ finemap_regions <- function(region_data,
     L <- rep(L, length(region_data))
     names(L) <- names(region_data)
   } else if (length(L) == length(region_data)) {
-    if (!all.equal(names(L), names(region_data)))
+    if (!identical(names(L), names(region_data)))
       stop("The names of L do not match with region_data!")
   } else {
     stop("L needs to an integer or a vector of the same length as region_data!")
@@ -157,7 +157,7 @@ finemap_regions <- function(region_data,
   }
 
   if (!is.null(group_prior_var)) {
-    groups_without_prior_var <- setdiff(groups, names(group_prior))
+    groups_without_prior_var <- setdiff(groups, names(group_prior_var))
     if (length(groups_without_prior_var) > 0) {
       stop(paste("Missing group_prior_var for group:", groups_without_prior_var, "!"))
     }
@@ -350,7 +350,7 @@ finemap_regions_noLD <- function(region_data,
   }
 
   if (!is.null(group_prior_var)) {
-    groups_without_prior_var <- setdiff(groups, names(group_prior))
+    groups_without_prior_var <- setdiff(groups, names(group_prior_var))
     if (length(groups_without_prior_var) > 0) {
       stop(paste("Missing group_prior_var for group:", groups_without_prior_var, "!"))
     }
@@ -474,7 +474,7 @@ finemap_regions_ser <- function(region_data,
   }
 
   if (!is.null(group_prior_var)) {
-    groups_without_prior_var <- setdiff(groups, names(group_prior))
+    groups_without_prior_var <- setdiff(groups, names(group_prior_var))
     if (length(groups_without_prior_var) > 0) {
       stop(paste("Missing group_prior_var for group:", groups_without_prior_var, "!"))
     }
@@ -614,7 +614,7 @@ finemap_single_region <- function(region_data,
     }
   }
   if (!is.null(group_prior_var)) {
-    groups_without_prior_var <- setdiff(groups, names(group_prior))
+    groups_without_prior_var <- setdiff(groups, names(group_prior_var))
     if (length(groups_without_prior_var) > 0) {
       stop(paste("Missing group_prior_var for group:", groups_without_prior_var, "!"))
     }
@@ -759,7 +759,7 @@ finemap_single_region_noLD <- function(region_data,
     }
   }
   if (!is.null(group_prior_var)) {
-    groups_without_prior_var <- setdiff(groups, names(group_prior))
+    groups_without_prior_var <- setdiff(groups, names(group_prior_var))
     if (length(groups_without_prior_var) > 0) {
       stop(paste("Missing group_prior_var for group:", groups_without_prior_var, "!"))
     }
@@ -881,7 +881,7 @@ finemap_single_region_ser <- function(region_data,
     }
   }
   if (!is.null(group_prior_var)) {
-    groups_without_prior_var <- setdiff(groups, names(group_prior))
+    groups_without_prior_var <- setdiff(groups, names(group_prior_var))
     if (length(groups_without_prior_var) > 0) {
       stop(paste("Missing group_prior_var for group:", groups_without_prior_var, "!"))
     }
