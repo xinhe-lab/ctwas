@@ -236,9 +236,8 @@ compute_region_cor <- function(sids, gids, R_snp, LD_sids, weights) {
       wgt <- wgtlist[[i]]
       wgt_sidx <- wgt_sidx_list[[i]]
 
-      R_snp_gene[, i] <- crossprod(
-        wgt, R_snp[wgt_sidx, , drop = FALSE]
-      )
+      # R_snp is symmetric, and taking its columns is faster than taking its rows
+      R_snp_gene[, i] <- R_snp[, wgt_sidx, drop = FALSE] %*% wgt
     }
 
     # compute gene-gene covariance matrix (t(W) %*% R_snp %*% W)
