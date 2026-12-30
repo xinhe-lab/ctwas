@@ -126,3 +126,32 @@ test_that("compute_gene_z removes genes with missing or infinite z-scores", {
   expect_equal(z_gene$id, "valid")
   expect_equal(z_gene$z, (3 - 1) / sqrt(2))
 })
+
+test_that("get_boundary_genes does not combine molecular traits without gene names", {
+  region_info <- data.frame(chrom = 1, start = c(1, 1000, 2000), stop = c(1000, 2000, 3000),
+                            region_id = c("r1", "r2", "r3"))
+  make_weight <- function(molecular_id, p0, p1) {
+    list(chrom = 1, p0 = p0, p1 = p1, molecular_id = molecular_id, wgt = 1,
+         type = "type", context = "context", weight_name = "context|type")
+  }
+  # A and B are within a region, C and D cross region boundaries
+  weights <- list("A|context_type" = make_weight("A", 100, 200),
+                  "B|context_type" = make_weight("B", 2500, 2600),
+                  "C|context_type" = make_weight("C", 900, 1100),
+                  "D|context_type" = make_weight("D", 1900, 2100))
+
+  capture.output({
+    # only C is mapped to a gene
+    res <- get_boundary_genes(region_info, weights,
+                              mapping_table = data.frame(molecular_id = "C", gene_name = "geneC"))
+    # no molecular traits are mapped to genes
+    expect_no_warning(
+      unmapped_res <- get_boundary_genes(region_info, weights,
+                                         mapping_table = data.frame(molecular_id = "E", gene_name = "geneE")))
+  })
+
+  # D is not mapped to a gene, but is still a boundary gene
+  expect_equal(res$id, c("C|context_type", "D|context_type"))
+  expect_equal(res$region_id, c("r1,r2", "r2,r3"))
+  expect_equal(unmapped_res$id, c("C|context_type", "D|context_type"))
+})

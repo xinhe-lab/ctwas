@@ -287,6 +287,8 @@ get_boundary_genes <- function(region_info,
                 molecular_id = paste(unique(.data$molecular_id), collapse = ",")) %>%
       ungroup() %>%
       select(all_of(selected_columns))
+    # leave out molecular traits not mapped to genes
+    gene_level_info <- gene_level_info[!is.na(gene_level_info$gene_name), ]
 
     if (!show_mapping) {
       # only show the combined molecular traits or genes
