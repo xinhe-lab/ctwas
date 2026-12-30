@@ -199,7 +199,7 @@ prep_pvar <- function(pgenf, outputdir = getwd()){
 
   if (file_ext(pgenf) == "pgen"){
     pvarf <- paste0(file_path_sans_ext(pgenf), ".pvar")
-    pvarf2 <-  paste0(outputdir, basename(file_path_sans_ext(pgenf)), ".hpvar")
+    pvarf2 <-  file.path(outputdir, paste0(basename(file_path_sans_ext(pgenf)), ".hpvar"))
 
     # pgenlib can't read pvar without header, check if header present
     firstl <- read.table(file = pvarf, header = F, comment.char = '',

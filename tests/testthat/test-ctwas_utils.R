@@ -130,3 +130,24 @@ test_that("region IDs do not use scientific notation", {
   expect_equal(merged_res$merged_region_info$region_id, "1_100000_300000")
   expect_equal(names(merged_res$merged_snp_map), "1_100000_300000")
 })
+
+test_that("prep_pvar writes the variant file with header to outputdir", {
+  tmp_dir <- tempfile("prep_pvar")
+  outputdir <- file.path(tmp_dir, "output")
+  dir.create(outputdir, recursive = TRUE)
+  on.exit(unlink(tmp_dir, recursive = TRUE))
+
+  # .pvar file without header
+  pgen_file <- file.path(tmp_dir, "chr1.pgen")
+  writeLines(c("1\trs1\t100\tA\tG", "1\trs2\t200\tC\tT"), file.path(tmp_dir, "chr1.pvar"))
+
+  pvar_file <- prep_pvar(pgen_file, outputdir = outputdir)
+  expect_equal(pvar_file, file.path(outputdir, "chr1.hpvar"))
+  expect_equal(list.files(outputdir), "chr1.hpvar")
+  expect_equal(readLines(pvar_file, n = 2), c("#CHROM\tID\tPOS\tALT\tREF", "1\trs1\t100\tA\tG"))
+
+  # .pvar file with header is used directly
+  pgen_file2 <- file.path(tmp_dir, "chr2.pgen")
+  writeLines(c("#CHROM\tID\tPOS\tALT\tREF", "2\trs3\t100\tA\tG"), file.path(tmp_dir, "chr2.pvar"))
+  expect_equal(prep_pvar(pgen_file2, outputdir = outputdir), file.path(tmp_dir, "chr2.pvar"))
+})
