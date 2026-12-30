@@ -123,6 +123,13 @@ map_gene_regions <- function(gene_info,
 
   loginfo("Map gene regions...")
 
+  # return an empty data frame if there are no genes in these regions
+  if (nrow(gene_info) == 0) {
+    gene_info[, c("region_start", "region_stop", "region_id", "n_regions")] <-
+      list(numeric(0), numeric(0), character(0), integer(0))
+    return(gene_info)
+  }
+
   gene_region_info_list <- mclapply_check(1:nrow(gene_info), function(i){
     tmp_gene_region_info <- gene_info[i, , drop=FALSE]
     chrom <- tmp_gene_region_info$chrom

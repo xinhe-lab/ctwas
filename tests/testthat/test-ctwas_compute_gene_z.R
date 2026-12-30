@@ -155,3 +155,29 @@ test_that("get_boundary_genes does not combine molecular traits without gene nam
   expect_equal(res$region_id, c("r1,r2", "r2,r3"))
   expect_equal(unmapped_res$id, c("C|context_type", "D|context_type"))
 })
+
+test_that("map_gene_regions works when there are no genes in the regions", {
+  # regions are on chr2, and the gene is on chr1
+  region_info <- data.frame(chrom = 2, start = c(1, 1000), stop = c(1000, 2000),
+                            region_id = c("r1", "r2"))
+  weights <- list("A|context_type" = list(chrom = 1, p0 = 900, p1 = 1100, molecular_id = "A", wgt = 1,
+                                          type = "type", context = "context", weight_name = "context|type"))
+  gene_info <- get_gene_info(weights)
+
+  capture.output({
+    res <- map_gene_regions(gene_info, region_info)
+    # same columns as when there are genes in the regions
+    region_info_chr1 <- transform(region_info, chrom = 1)
+    res_chr1 <- map_gene_regions(gene_info, region_info_chr1)
+    boundary_genes <- get_boundary_genes(region_info, weights)
+    mapped_boundary_genes <- get_boundary_genes(region_info, weights,
+                                                mapping_table = data.frame(molecular_id = "A", gene_name = "geneA"))
+  })
+
+  expect_equal(nrow(res), 0)
+  expect_equal(colnames(res), colnames(res_chr1))
+  expect_equal(sapply(res, class), sapply(res_chr1, class))
+  expect_equal(res_chr1$region_id, "r1,r2")
+  expect_equal(nrow(boundary_genes), 0)
+  expect_equal(nrow(mapped_boundary_genes), 0)
+})
