@@ -237,18 +237,22 @@ label_overlapping_regions <- function(boundary_genes) {
     merge_idx <- 1
     df$merge_label <- paste0(b, ":", merge_idx)
 
+    # stop position of the current merged region
+    merged_stop <- df$region_stop[1]
+
     if (nrow(df) > 1) {
       # Loop through the rows starting from the second row
       for (i in 2:nrow(df)) {
-        # Check if the current row overlaps with the previous row
-        if (df$region_start[i] < df$region_stop[i-1]) {
-          # merge with previous region
-          df$merge_label[i] <- paste0(b, ":", merge_idx)
+        # Check if the current row overlaps with the current merged region
+        if (df$region_start[i] < merged_stop) {
+          # merge with the current merged region, and extend it if needed
+          merged_stop <- max(merged_stop, df$region_stop[i])
         } else {
           # do not merge, create a new merge_label
           merge_idx <- merge_idx + 1
-          df$merge_label[i] <- paste0(b, ":", merge_idx)
+          merged_stop <- df$region_stop[i]
         }
+        df$merge_label[i] <- paste0(b, ":", merge_idx)
       }
     }
 

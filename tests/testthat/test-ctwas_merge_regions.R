@@ -165,3 +165,25 @@ test_that("label_overlapping_regions works", {
 
 })
 
+
+test_that("label_overlapping_regions merges all overlapping regions", {
+  # regions of B are within the regions of A,
+  # C overlaps with A but not B, D does not overlap with the others,
+  # E is on a different chromosome, F is not a boundary gene
+  boundary_genes <- data.frame(
+    id = c("D", "C", "A", "B", "E", "F"),
+    chrom = c(1, 1, 1, 1, 2, 1),
+    region_start = c(50, 30, 0, 10, 0, 0),
+    region_stop = c(70, 50, 40, 30, 20, 10),
+    region_id = c("r6,r7", "r4,r5", "r1,r2,r3,r4", "r2,r3", "s1,s2", "r1"),
+    n_regions = c(2, 2, 4, 2, 2, 1))
+
+  res <- label_overlapping_regions(boundary_genes)
+
+  expect_equal(res$id, c("A", "B", "C", "D", "E"))
+  expect_equal(res$merge_label, c("1:1", "1:1", "1:1", "1:2", "2:1"))
+
+  # one boundary gene
+  res <- label_overlapping_regions(boundary_genes[3, ])
+  expect_equal(res$merge_label, "1:1")
+})
