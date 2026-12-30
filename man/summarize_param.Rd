@@ -17,12 +17,12 @@ summarize_param(
 \item{gwas_n}{the sample size of the GWAS summary statistics.}
 
 \item{enrichment_test}{Method to test enrichment,
-"G": G-test, "fisher": Fisher's exact test,
-"z": p-value computed from z-score of enrichment.}
+"fisher": Fisher's exact test (default),
+"G": G-test,
+"z": z-test, using the log enrichment and its standard error.}
 
 \item{alternative}{indicates the alternative hypothesis and
-must be one of "greater", "two.sided", or "less".
-Only used when \code{enrichment_test} is "fisher" or "z".}
+must be one of "greater" (enriched, default), "two.sided", or "less" (depleted).}
 }
 \value{
 a list of summarized parameters

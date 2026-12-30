@@ -5,12 +5,12 @@
 #' @param gwas_n the sample size of the GWAS summary statistics.
 #'
 #' @param enrichment_test Method to test enrichment,
-#'"G": G-test, "fisher": Fisher's exact test,
-#'"z": p-value computed from z-score of enrichment.
+#' "fisher": Fisher's exact test (default),
+#' "G": G-test,
+#' "z": z-test, using the log enrichment and its standard error.
 #'
 #' @param alternative indicates the alternative hypothesis and
-#' must be one of "greater", "two.sided", or "less".
-#' Only used when \code{enrichment_test} is "fisher" or "z".
+#' must be one of "greater" (enriched, default), "two.sided", or "less" (depleted).
 #'
 #' @return a list of summarized parameters
 #'
@@ -71,16 +71,23 @@ summarize_param <- function(param,
 #' @param group_size a vector of number of variables in different groups.
 #'
 #' @param enrichment_test Method to test enrichment,
-#'"G": G-test, "fisher": Fisher's exact test,
-#'"z": p-value computed from z-score of enrichment.
+#' "fisher": Fisher's exact test (default),
+#' "G": G-test,
+#' "z": z-test, using the log enrichment and its standard error.
 #'
 #' @param alternative indicates the alternative hypothesis and
-#' must be one of "greater", "two.sided", or "less".
-#' Only used when \code{enrichment_test} is "fisher" or "z".
+#' must be one of "greater" (enriched, default), "two.sided", or "less" (depleted).
 #'
-#' @param include_test_result If TRUE, return the original test result.
+#' @param include_test_result If TRUE, return the full test results.
 #'
-#' @return Estimated enrichment, S.E. and p-value from G-test or Fisher's exact test.
+#' @details The enrichment is the relative risk of being causal
+#' for the variables in a group, compared with SNPs.
+#' The p-values are approximate, because the sum of PIPs in each group
+#' is used as the number of causal variables
+#' (rounded to an integer in Fisher's exact test).
+#'
+#' @return a list of estimated enrichment (log-scale), S.E. and p-value from
+#' the selected test, and the test results if \code{include_test_result = TRUE}.
 #'
 #' @importFrom AMR g.test
 #' @importFrom stats fisher.test
@@ -125,13 +132,21 @@ compute_enrichment_test <- function(group_prior,
     # standard error: standard error of a relative risk
     log_enrichment_se[group] <- sqrt(1/r1 + 1/r0 - 1/k1 - 1/k0)
 
-    obs <- rbind(c(r1, k1), c(r0, k0))
-    colnames(obs) <- c("r", "k")
+    # 2 × 2 contingency table: causal and non-causal variables in each group
+    obs <- rbind(c(r1, k1 - r1), c(r0, k0 - r0))
+    colnames(obs) <- c("causal", "non_causal")
     rownames(obs) <- c(group, "SNP")
 
     if (enrichment_test == "G"){
       # evaluate statistical significance of enrichment using G-test
       test_res <- g.test(obs)
+      # g.test() is two-sided. Use the signed square root of G in one-sided tests:
+      # positive if enriched, negative if depleted
+      z <- sign(log_enrichment[group]) * sqrt(as.numeric(test_res$statistic))
+      test_res$p.value <- switch(alternative,
+                                 "greater" = pnorm(z, lower.tail = FALSE),
+                                 "less" = pnorm(z, lower.tail = TRUE),
+                                 "two.sided" = test_res$p.value)
       enrichment_pval[group] <- test_res$p.value
     } else if (enrichment_test == "fisher"){
       # evaluate statistical significance of enrichment using Fisher's exact test
@@ -141,13 +156,12 @@ compute_enrichment_test <- function(group_prior,
       estimate <- as.numeric(log_enrichment[group])
       se <- as.numeric(log_enrichment_se[group])
       z <- estimate/se
-      if (alternative == "two.sided"){
-        p <- 2*pnorm(abs(z), lower.tail=FALSE)
-      } else if (alternative == "greater") {
-        p <- pnorm(abs(z), lower.tail=FALSE)
-      } else if (alternative == "less") {
-        p <- pnorm(-abs(z), lower.tail=TRUE)
-      }
+      # keep the sign of z in one-sided tests:
+      # positive if enriched, negative if depleted
+      p <- switch(alternative,
+                  "greater" = pnorm(z, lower.tail = FALSE),
+                  "less" = pnorm(z, lower.tail = TRUE),
+                  "two.sided" = 2*pnorm(abs(z), lower.tail = FALSE))
       enrichment_pval[group] <- p
       test_res <- list("estimate" = estimate,
                        "se" = se,

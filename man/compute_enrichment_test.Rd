@@ -18,18 +18,26 @@ compute_enrichment_test(
 \item{group_size}{a vector of number of variables in different groups.}
 
 \item{enrichment_test}{Method to test enrichment,
-"G": G-test, "fisher": Fisher's exact test,
-"z": p-value computed from z-score of enrichment.}
+"fisher": Fisher's exact test (default),
+"G": G-test,
+"z": z-test, using the log enrichment and its standard error.}
 
 \item{alternative}{indicates the alternative hypothesis and
-must be one of "greater", "two.sided", or "less".
-Only used when \code{enrichment_test} is "fisher" or "z".}
+must be one of "greater" (enriched, default), "two.sided", or "less" (depleted).}
 
-\item{include_test_result}{If TRUE, return the original test result.}
+\item{include_test_result}{If TRUE, return the full test results.}
 }
 \value{
-Estimated enrichment, S.E. and p-value from G-test or Fisher's exact test.
+a list of estimated enrichment (log-scale), S.E. and p-value from
+the selected test, and the test results if \code{include_test_result = TRUE}.
 }
 \description{
 Computes enrichment (log-scale), standard error and p-value
+}
+\details{
+The enrichment is the relative risk of being causal
+for the variables in a group, compared with SNPs.
+The p-values are approximate, because the sum of PIPs in each group
+is used as the number of causal variables
+(rounded to an integer in Fisher's exact test).
 }
