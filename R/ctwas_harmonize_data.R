@@ -105,8 +105,15 @@ harmonize_weights <- function (wgt.matrix,
 }
 
 # flip alleles
-# Copied from allele.qc function
-# in https://github.com/gusevlab/fusion_twas/blob/master/FUSION.assoc_test.R,
+# Adapted from the allele.qc() function
+# in https://github.com/gusevlab/fusion_twas/blob/master/FUSION.assoc_test.R
+# Different from the original function: strand ambiguous variants (A/T, C/G) are
+# not flipped if their alleles already match the reference.
+# How strand ambiguous variants are handled:
+#   drop_strand_ambig = TRUE (default): all of them are removed.
+#   drop_strand_ambig = FALSE: all of them are kept, assuming they are on the same
+#     strand as the reference. Signs are flipped only if the alleles are swapped,
+#     e.g. for reference A/T, T/A is flipped and A/T is not.
 allele.qc <- function(a1,a2,ref1,ref2) {
   a1 = toupper(a1)
   a2 = toupper(a2)
@@ -131,7 +138,10 @@ allele.qc <- function(a1,a2,ref1,ref2) {
 
   snp = list()
   snp[["keep"]] = !((a1=="A" & a2=="T") | (a1=="T" & a2=="A") | (a1=="C" & a2=="G") | (a1=="G" & a2=="C"))
-  snp[["flip"]] = (a1 == ref2 & a2 == ref1) | (a1 == flip2 & a2 == flip1)
+  # do not flip if the alleles already match the reference
+  # (matching A/T or C/G alleles look like flipped alleles on the other strand)
+  same = (a1 == ref1 & a2 == ref2)
+  snp[["flip"]] = !same & ((a1 == ref2 & a2 == ref1) | (a1 == flip2 & a2 == flip1))
 
   return(snp)
 }

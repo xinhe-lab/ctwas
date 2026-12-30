@@ -53,7 +53,8 @@ By default, it is \code{weight_name = paste0(context, "_", type)}}
 
 \item{weight_format}{a string, specifying format of the weight file, e.g. PredictDB, FUSION.}
 
-\item{drop_strand_ambig}{If TRUE remove strand ambiguous variants (A/T, G/C).}
+\item{drop_strand_ambig}{If TRUE remove strand ambiguous variants (A/T, G/C).
+If FALSE, assume these variants are on the same strand as the reference.}
 
 \item{filter_protein_coding_genes}{If TRUE, keep protein coding genes only.
 This option is only for PredictDB weights.}

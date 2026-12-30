@@ -22,7 +22,8 @@ SNPs with missing values in these columns are removed. Other columns are dropped
 
 \item{drop_multiallelic}{If TRUE, multiallelic variants will be dropped from the summary statistics.}
 
-\item{drop_strand_ambig}{If TRUE remove strand ambiguous variants (A/T, G/C).}
+\item{drop_strand_ambig}{If TRUE remove strand ambiguous variants (A/T, G/C).
+If FALSE, assume these variants are on the same strand as the reference.}
 
 \item{varID_converter_fun}{a user defined function to convert
 GWAS variant IDs to the reference variant format.}

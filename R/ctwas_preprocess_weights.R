@@ -23,6 +23,7 @@
 #' @param weight_format a string, specifying format of the weight file, e.g. PredictDB, FUSION.
 #'
 #' @param drop_strand_ambig If TRUE remove strand ambiguous variants (A/T, G/C).
+#' If FALSE, assume these variants are on the same strand as the reference.
 #'
 #' @param filter_protein_coding_genes If TRUE, keep protein coding genes only.
 #' This option is only for PredictDB weights.
