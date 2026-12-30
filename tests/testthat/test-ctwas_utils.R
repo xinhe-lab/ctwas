@@ -50,13 +50,61 @@ test_that("mclapply_check returns results in order", {
   expect_identical(mclapply_check(X, f, mc.cores = 2, mc.preschedule = FALSE), expected)
 })
 
-test_that("mclapply_check stops if results are missing", {
+test_that("mclapply_check allows NULL results unless stop_if_missing = TRUE", {
   skip_on_os("windows")
   f <- function(x) if (x == 2) NULL else x
 
+  # with one core
+  expect_identical(mclapply_check(1:4, f, mc.cores = 1), list(1L, NULL, 3L, 4L))
+  expect_error(mclapply_check(1:4, f, mc.cores = 1, stop_if_missing = TRUE),
+               "'NULL' found in the results")
+
+  # in parallel
   for (preschedule in c(TRUE, FALSE)) {
+    # no warnings for NULL returned by the function
+    expect_silent(res <- mclapply_check(1:4, f, mc.cores = 2, mc.preschedule = preschedule))
+    expect_identical(res, list(1L, NULL, 3L, 4L))
     expect_error(mclapply_check(1:4, f, mc.cores = 2, stop_if_missing = TRUE,
                                 mc.preschedule = preschedule),
-                 "'NULL' found in mclapply output")
+                 "'NULL' found in the results")
   }
+})
+
+test_that("mclapply_check stops if a worker is terminated", {
+  skip_on_os("windows")
+
+  # simulate a worker terminated by the system, e.g. out of memory
+  main_pid <- Sys.getpid()
+  f <- function(x) {
+    # never terminate the main R session
+    if (x == 2 && Sys.getpid() != main_pid) tools::pskill(Sys.getpid(), tools::SIGKILL)
+    x
+  }
+
+  # mclapply() also gives a warning when a worker is terminated
+  for (preschedule in c(TRUE, FALSE)) {
+    expect_error(
+      suppressWarnings(mclapply_check(1:4, f, mc.cores = 2, mc.preschedule = preschedule)),
+      "returned no result")
+  }
+})
+
+test_that("mclapply_check stops with the error message if a parallel job fails", {
+  skip_on_os("windows")
+
+  fun <- function(i) {
+    if (i == 2) stop("job 2 failed")
+    data.frame(a = i)
+  }
+
+  # mclapply() also gives a warning when a job fails
+  for (mc.preschedule in c(TRUE, FALSE)) {
+    expect_error(
+      suppressWarnings(mclapply_check(1:4, fun, mc.cores = 2, mc.preschedule = mc.preschedule)),
+      "job 2 failed")
+  }
+  expect_error(mclapply_check(1:4, fun, mc.cores = 1), "job 2 failed")
+
+  # same results as with one core if no jobs fail
+  expect_equal(mclapply_check(3:6, fun, mc.cores = 2), lapply(3:6, fun))
 })

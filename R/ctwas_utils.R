@@ -438,7 +438,12 @@ check_n_snps <- function(snp_map, z_snp, weights){
 }
 
 
-# run mclapply and check to see if NULL was found in mclapply output.
+# Run mclapply and check the results.
+# Stops if any jobs failed, or if any workers did not return a result
+# (e.g. terminated because of insufficient memory).
+# stop_if_missing:
+#   FALSE (default): allow FUN to return NULL.
+#   TRUE: also stop if FUN returned NULL for any jobs.
 # mc.preschedule:
 #   TRUE (default): assign jobs to cores in advance, best for many quick jobs.
 #     Used in EM (fit_EM), region screening, and most other steps.
@@ -447,22 +452,39 @@ check_n_snps <- function(snp_map, z_snp, weights){
 #     Used in fine-mapping with LD (finemap_regions),
 #     and LD mismatch diagnosis (diagnose_LD_mismatch_susie).
 #' @importFrom parallel mclapply
-#' @importFrom logging logwarn
 mclapply_check <- function(X, FUN, mc.cores = 1, stop_if_missing = FALSE,
                            mc.preschedule = TRUE){
   if (length(X) <= 1 || mc.cores == 1) {
     res <- lapply(X, FUN)
   } else {
-    res <- mclapply(X, FUN, mc.cores = mc.cores, mc.preschedule = mc.preschedule)
-    if (any(sapply(res, is.null))) {
-      msg <- paste("'NULL' found in mclapply output. Results may be incomplete!",
-                   "Try more memory or ncore = 1.")
-      if (stop_if_missing) {
-        stop(msg)
-      } else {
-        logwarn(msg)
-      }
+    # wrap results in lists, to tell a NULL returned by FUN
+    # from a worker that did not return a result
+    res <- mclapply(X, function(x) list(value = FUN(x)),
+                    mc.cores = mc.cores, mc.preschedule = mc.preschedule)
+
+    # stop if any jobs failed, as when running with one core
+    failed <- vapply(res, inherits, logical(1), what = "try-error")
+    if (any(failed)) {
+      stop(sprintf("%d of %d parallel jobs failed. First error: %s",
+                   sum(failed), length(res),
+                   trimws(as.character(res[[which(failed)[1]]]))))
     }
+
+    # stop if any workers did not return a result, e.g. out of memory
+    no_result <- vapply(res, is.null, logical(1))
+    if (any(no_result)) {
+      stop(sprintf("%d of %d parallel jobs returned no result. Try more memory or ncore = 1.",
+                   sum(no_result), length(res)))
+    }
+
+    # unwrap results
+    res <- lapply(res, "[[", "value")
   }
+
+  # check for NULL returned by FUN
+  if (stop_if_missing && any(vapply(res, is.null, logical(1)))) {
+    stop("'NULL' found in the results!")
+  }
+
   return(res)
 }
