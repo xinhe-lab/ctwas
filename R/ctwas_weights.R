@@ -251,7 +251,7 @@ load_fusion_wgt_data <- function(wgt_rdata_file,
   cv.rsq <- cv.performance[row.rsq,]
   if (fusion_method == "best.cv"){
     best.idx <- which.min(apply(cv.performance[row.pval,,drop=FALSE],2,min,na.rm=TRUE))
-    g.method <- names(cv.performance)[best.idx]
+    g.method <- colnames(cv.performance)[best.idx]
   } else{
     g.method <- fusion_method
   }

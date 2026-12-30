@@ -63,3 +63,21 @@ test_that("subset_weights works", {
 
 })
 
+
+test_that("load_fusion_wgt_data selects the model with the smallest p-value for best.cv", {
+
+  snps <- data.frame(chrom = 1, rsid = paste0("rs", 1:3), cm = 0, pos = 1:3, alt = "A", ref = "G")
+  wgt.matrix <- cbind(lasso = c(0.1, 0, 0.2), enet = c(0.1, 0.3, 0.2), top1 = c(1, 3, 2))
+  # enet has the smallest p-value
+  cv.performance <- rbind(rsq = c(lasso = 0.05, enet = 0.1, top1 = 0.02),
+                          pval = c(0.01, 0.001, 0.2))
+  wgt_file <- tempfile(fileext = ".wgt.RDat")
+  on.exit(unlink(wgt_file))
+  save(snps, wgt.matrix, cv.performance, file = wgt_file)
+
+  res <- load_fusion_wgt_data(wgt_file, "gene1", fusion_method = "best.cv")
+  expect_equal(res$fusion_method, "enet")
+  expect_equal(res$weight_table$rsid, c("rs1", "rs2", "rs3"))
+  expect_equal(res$weight_table$weight, c(0.1, 0.3, 0.2))
+  expect_equal(res, load_fusion_wgt_data(wgt_file, "gene1", fusion_method = "enet"))
+})
