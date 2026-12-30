@@ -40,6 +40,14 @@
 #' Inf, no limit. This can be useful if there are many SNPs in a region and you don't
 #' have enough memory to run the program.
 #'
+#' @param LD_format file format for LD matrix. If "custom", use a user defined
+#' \code{LD_loader_fun()} function to load LD matrix.
+#'
+#' @param LD_loader_fun a user defined function to load LD matrix when \code{LD_format = "custom"}.
+#'
+#' @param snpinfo_loader_fun a user defined function to load SNP information file,
+#' if SNP information files are not in standard cTWAS reference format.
+#'
 #' @param ncore The number of cores used to parallelize computation over regions
 #'
 #' @param verbose If TRUE, print detail messages.
@@ -71,6 +79,9 @@ postprocess_LD_mismatch <- function(region_data,
                                     z_thresh = NULL,
                                     plot = TRUE,
                                     maxSNP = Inf,
+                                    LD_format = c("rds", "rdata", "mtx", "csv", "txt", "custom"),
+                                    LD_loader_fun = NULL,
+                                    snpinfo_loader_fun = NULL,
                                     ncore = 1,
                                     verbose = FALSE,
                                     logfile = NULL,
@@ -81,6 +92,8 @@ postprocess_LD_mismatch <- function(region_data,
   }
 
   loginfo("Run post-processing procedure for LD mismatch diagnosis...")
+
+  LD_format <- match.arg(LD_format)
 
   # select regions
   nonSNP_PIPs <- compute_region_nonSNP_PIPs(finemap_res, filter_cs = filter_cs)
@@ -94,6 +107,9 @@ postprocess_LD_mismatch <- function(region_data,
                                                             gwas_n = gwas_n,
                                                             p_diff_thresh = p_diff_thresh,
                                                             plot = plot,
+                                                            LD_format = LD_format,
+                                                            LD_loader_fun = LD_loader_fun,
+                                                            snpinfo_loader_fun = snpinfo_loader_fun,
                                                             ncore = ncore)
     problematic_snps <- diagnose_LD_mismatch_res$problematic_snps
     flipped_snps <- diagnose_LD_mismatch_res$flipped_snps

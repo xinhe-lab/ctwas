@@ -22,6 +22,9 @@ postprocess_LD_mismatch(
   z_thresh = NULL,
   plot = TRUE,
   maxSNP = Inf,
+  LD_format = c("rds", "rdata", "mtx", "csv", "txt", "custom"),
+  LD_loader_fun = NULL,
+  snpinfo_loader_fun = NULL,
   ncore = 1,
   verbose = FALSE,
   logfile = NULL,
@@ -68,6 +71,14 @@ with significant difference between observed z-scores and estimated values.}
 \item{maxSNP}{Inf or integer. Maximum number of SNPs in a region. Default is
 Inf, no limit. This can be useful if there are many SNPs in a region and you don't
 have enough memory to run the program.}
+
+\item{LD_format}{file format for LD matrix. If "custom", use a user defined
+\code{LD_loader_fun()} function to load LD matrix.}
+
+\item{LD_loader_fun}{a user defined function to load LD matrix when \code{LD_format = "custom"}.}
+
+\item{snpinfo_loader_fun}{a user defined function to load SNP information file,
+if SNP information files are not in standard cTWAS reference format.}
 
 \item{ncore}{The number of cores used to parallelize computation over regions}
 

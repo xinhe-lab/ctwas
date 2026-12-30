@@ -137,3 +137,47 @@ test_that("process_weights keeps the top n SNPs with the largest abs(weights)", 
   res <- run_process_weights("gene1", 1)
   expect_equal(res$wgt, matrix(0.5, dimnames = list("rs2", "weight")))
 })
+
+test_that("preprocess_weights computes weight LD from reference LD in mtx format", {
+  set.seed(1)
+  p <- 5
+  sids <- paste0("rs", seq_len(p))
+  snp_info <- data.frame(chrom = 1, id = sids, pos = seq_len(p), alt = "A", ref = "G")
+  R <- cor(matrix(rnorm(100 * p), ncol = p))
+
+  # save the same LD matrix as RDS and mtx files
+  test_dir <- tempfile()
+  weight_dir <- file.path(test_dir, "weights")
+  dir.create(weight_dir, recursive = TRUE)
+  on.exit(unlink(test_dir, recursive = TRUE))
+  LD_files <- file.path(test_dir, c("LD.RDS", "LD.mtx"))
+  SNP_file <- file.path(test_dir, "LD.Rvar")
+  saveRDS(R, LD_files[1])
+  Matrix::writeMM(Matrix::Matrix(R, sparse = TRUE), LD_files[2])
+  write.table(snp_info, SNP_file, sep = "\t", quote = FALSE, row.names = FALSE)
+
+  # FUSION weights of one gene with three SNPs
+  snps <- data.frame(chrom = 1, rsid = sids[1:3], cm = 0, pos = 1:3, alt = "A", ref = "G")
+  wgt.matrix <- cbind(lasso = c(0.1, 0.3, -0.2))
+  cv.performance <- rbind(rsq = c(lasso = 0.1), pval = 0.01)
+  save(snps, wgt.matrix, cv.performance, file = file.path(weight_dir, "gene1.wgt.RDat"))
+
+  run_preprocess_weights <- function(LD_file, LD_format) {
+    capture.output({
+      weights <- preprocess_weights(weight_dir,
+                                    region_info = data.frame(chrom = 1, start = 1, stop = 10, region_id = "region1"),
+                                    gwas_snp_ids = sids,
+                                    snp_map = list(region1 = snp_info),
+                                    LD_map = data.frame(region_id = "region1", LD_file = LD_file, SNP_file = SNP_file),
+                                    type = "expression", context = "liver",
+                                    weight_format = "FUSION", fusion_method = "lasso",
+                                    LD_format = LD_format)
+    })
+    weights
+  }
+
+  weights_mtx <- run_preprocess_weights(LD_files[2], "mtx")
+  expect_equal(weights_mtx[["gene1|liver_expression"]]$R_wgt,
+               matrix(R[1:3, 1:3], nrow = 3, dimnames = list(sids[1:3], sids[1:3])))
+  expect_equal(weights_mtx, run_preprocess_weights(LD_files[1], "rds"))
+})

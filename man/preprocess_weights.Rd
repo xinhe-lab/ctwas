@@ -22,7 +22,7 @@ preprocess_weights(
   fusion_method = c("lasso", "enet", "top1", "blup", "bslmm", "best.cv"),
   fusion_genome_version = NA,
   top_n_snps = NULL,
-  LD_format = c("rds", "rdata", "csv", "txt", "custom"),
+  LD_format = c("rds", "rdata", "mtx", "csv", "txt", "custom"),
   LD_loader_fun = NULL,
   snpinfo_loader_fun = NULL,
   varID_converter_fun = NULL,
